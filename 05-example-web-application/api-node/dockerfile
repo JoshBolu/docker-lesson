@@ -1,0 +1,23 @@
+FROM node:26-alpine
+
+WORKDIR /usr/src/app
+
+ENV NODE_ENV=production
+# better to copy package.json first so that we can take advantage of cached docker layers
+COPY package*.json ./
+
+# install only production dependencies and use cache mount to speed up install of existing dependencies on installing dependencies that isn't in cache
+RUN --mount=type=cache,target=/usr/src/app/.npm \
+  npm set cache /usr/src/app/.npm && \
+  npm ci --only=production 
+
+# creates a user
+USER node
+
+# getting our application code into the container image and make sure node user owns the files
+COPY --chown=node:node ./src .
+
+EXPOSE 3000
+
+# executed at runtime when the container is started
+CMD ["node", "index.js"]
